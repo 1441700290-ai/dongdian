@@ -484,6 +484,7 @@ const state = {
   view: null,
   critList: [],         // 可跳转的临界点 [{ t, label, title }]
   failed: [],           // 未成功执行的指令
+  autoRepairDone: false, // 本轮是否已自动修复过一次
   playing: false,
   serverKey: false,
   offline: false,
@@ -506,6 +507,7 @@ const OCR_SYS = [
   '4. figureDesc 用一段话描述配图：有哪些点、线、多边形或圆，各点的大致位置关系（如「点 P 在边 AB 上」），图中标注的数值和字母。若没有配图，figureDesc 写空字符串。',
   '5. 如果图片模糊、被裁切、有遮挡或无法确认，把不确定之处写进 warnings；不要猜测缺失的条件。',
   '6. 只输出一个 JSON 对象，不要输出解释或代码块标记。JSON 字符串里的 LaTeX 反斜杠要写成两个，例如 "\\\\frac{1}{2}"。',
+  '7. 数学符号一律转成标准 LaTeX：∠A 写 $\\angle A$，90° 写 $90^\\circ$，△ABC 写 $\\triangle ABC$，⊥ 写 $\\perp$，∥ 写 $\\parallel$，≌ 写 $\\cong$，∽ 写 $\\sim$，√3 写 $\\sqrt{3}$，t² 写 $t^2$，2/3 写 $\\frac{2}{3}$，≤ ≥ ≠ ≈ 写 $\\le$ $\\ge$ $\\ne$ $\\approx$，π 写 $\\pi$，弧AB 写 $\\overset{\\frown}{AB}$，∵ ∴ 写 $\\because$ $\\therefore$，⇒ 写 $\\Rightarrow$。手写的 ∠、△、⊥、∥、°、√、上标、下标、分数线和选项 A. B. C. D. 都不要漏，也不要改成汉字。',
   '输出格式：{"problemText":"转写后的完整题目","figureDesc":"配图描述","warnings":"需要提醒用户核对的地方，没有则留空"}'
 ].join('\n');
 
@@ -517,6 +519,8 @@ const ANALYSIS_SYS = [
   '【一、分析要求】',
   '- 分析过程面向初中学生：分 3～6 步，每一步先说明「为什么这样想」，再给出必要的计算。代数式、方程、函数式用 LaTeX 写在 $...$ 内（如 $\\frac{1}{2}$、$t^2-8t+14=0$、$\\sqrt{2}$）。',
   '- 动点题必须讲清楚：动点的运动路径与速度、如何用参数 t 表示各段长度、t 的取值范围（含端点是否可取）、分段讨论的分界点。',
+  '- 【符号语言】解答里的数学符号一律写成标准 LaTeX 并放在 $...$ 内：∠ 用 \\angle，度用 ^\\circ（如 $\\angle A=90^\\circ$），三角形用 \\triangle，垂直 \\perp，平行 \\parallel，全等 \\cong，相似 \\sim，根号 \\sqrt{3}，平方 ^2，分数 \\frac{2}{3}，≤ ≥ ≠ ≈ 用 \\le \\ge \\ne \\approx，π 用 \\pi，弧用 \\overset{\\frown}{AB}，∵ ∴ 用 \\because \\therefore，推出用 \\Rightarrow，坐标写 $Q\\left(\\frac{2}{3},\\frac{2}{3}\\right)$。不要出现 √、²、∠、△、⊥、∥ 这类直接字符，也不要漏写 $ 定界符。',
+  '- 【GeoGebra 里不要用 LaTeX】根号写 sqrt(3)，分数写 (2)/(3)，角度直接写数字 90，乘号写 *，不要写 °、∠、√、\\frac。',
   '- 临界条件 critical：列出让图形或结论发生质变的关键时刻，例如动点到达端点或拐点、两条线段相等、三角形退化成线段、面积或线段取最值、方程解的个数发生变化等。每一条给出对应的 t 值（必须是数字，滑块能直接跳到该值；若临界条件无法用单一 t 表示，t 写 null）、简短标题和原因说明。按 t 从小到大排列。',
   '- 重难点 keyPoints：2～4 条，指出学生最容易错的地方（漏掉取值范围、分界点判断错、不会把几何关系翻译成代数式等）和关键的转化思想。',
   '- 答案 answer：conclusion 给出最终结论（带单位或取值范围），detail 写补充说明（如取舍理由、检验过程）。如果题目有多个小问，结论按小问顺序写。',
@@ -525,7 +529,7 @@ const ANALYSIS_SYS = [
   '【二、GeoGebra 指令要求】这是最容易出错的部分，请严格遵守：',
   '1. 只使用英文指令名和 ASCII 字符；变量名用英文字母（A、B、P、Q、tri、seg1 等），不要用中文或希腊字母做变量名。中文只能出现在 Text("...") 的引号内。',
   '2. 用参数 t 表示运动时间。程序会自动创建滑块 t = Slider(tMin, tMax, tStep)，你在 commands 中绝对不要再给 t 赋值（不要出现 "t = ..."），也不要定义名为 t 的其他对象。',
-  '3. 每条指令一个字符串，必须是 GeoGebra 输入框中可直接执行的语句，例如 "A=(0,0)"、"P=(t,0)"、"tri=Polygon(P,B,Q)"、"seg=Segment(P,Q)"、"c=Circle(O,2)"、"l=PerpendicularLine(P,AB)"、"txt=Text(\\"S = \\"+Area(tri),(1,7))"。',
+  '3. 每条指令一个字符串，必须是 GeoGebra 输入框中可直接执行的语句，例如 "A=(0,0)"、"P=(t,0)"、"tri=Polygon(P,B,Q)"、"seg=Segment(P,Q)"、"c=Circle(O,2)"、"l=PerpendicularLine(P,AB)"、"txt=Text(\\"S = \\"+Area(tri),(1,7))"。指令里不要出现 LaTeX：根号写 sqrt(2)，分数写 (1)/(2)，乘号写 *。',
   '4. 在 [tMin, tMax] 内每一条指令都必须有定义：不要出现除以可能为 0 的式子；分段运动用 If(t<6,(t,0),(8,t-6)) 这类写法，分段点不要重叠；退化情形（如 t=0 时两点重合）也要能正常显示。',
   '5. 可用且常用的指令：Polygon、Segment、Line、Circle、Ray、Vector、Midpoint、Intersect、PerpendicularLine、ParallelLine、Distance、Area、Angle、Text、If、Sqrt、abs。求两条线段/直线的交点必须写成 Intersect[a, b]（例如 Q=Intersect[seg1, seg2]）；本版本的 Intersection(...) 对线段、直线组合会执行失败，不要使用。不要使用 Round、Execute、SetValue、SetColor、Delete、ZoomIn、Pan、ShowLabel、InputBox、Button 等指令；不要写注释；不要用 LaTeX 语法。',
   '6. 文本显示统一用 Text("前缀 "+表达式,(x,y))，例如 Text("S = "+Area(tri),(5,7.5))。坐标取图形外侧的空白处（图形上方、下方或右侧），避免压住图形和点标签。',
@@ -546,7 +550,7 @@ const ANALYSIS_SYS = [
 
 const REPAIR_SYS = [
   '你是一名 GeoGebra 指令排错专家。下面这道动点题的绘图指令中，有一部分在 GeoGebra 中执行失败（evalCommand 返回 false）。',
-  '请找出原因并给出修正后的完整 geogebra 对象。常见原因：指令名不存在（例如 Round）、求交点用了 Intersection(...)（本版本对线段/直线组合会失败，必须改成 Intersect[a, b]）、括号或引号不配对、引用了未定义的对象、给滑块 t 赋值、在某个 t 值下出现除以 0、用了中文标点或全角符号、把中文当成了变量名。',
+  '请找出原因并给出修正后的完整 geogebra 对象。常见原因：指令名不存在（例如 Round）、求交点用了 Intersection(...)（本版本对线段/直线组合会失败，必须改成 Intersect[a, b]）、把 LaTeX 写进了指令（\\sqrt{2}、\\frac{1}{2}、\\left( 这些 GeoGebra 不认，要写 sqrt(2)、(1)/(2)）、写了 ° 或 ∠ 或 √、括号或引号不配对、引用了未定义的对象（比如先用了 AC 却没定义 AC=Segment(A,C)）、给滑块 t 赋值、在某个 t 值下出现除以 0、用了中文标点或全角符号、把中文当成了变量名。',
   '约束与之前相同：不要给 t 赋值；不要用 Round、Execute、SetValue、SetColor、Delete 等指令；变量名只用英文字母；每条指令在 [tMin, tMax] 内都必须有定义。',
   '只输出一个 JSON 对象，不要输出解释或代码块标记，格式为：',
   '{"tMin":0,"tMax":6,"tStep":0.05,"view":{"xmin":-1,"xmax":10,"ymin":-1,"ymax":8,"axes":true,"grid":false},"commands":["修正后的全部指令"],"caption":"告诉学生拖动页面上的滑块时该观察什么"}'
@@ -949,7 +953,9 @@ async function runAnalysis(text, fromImage) {
     $('#sourceChip').textContent = 'AI 解析';
     renderProblem();
     renderResult(res);
+    state.autoRepairDone = false;
     await drawFigure(res.geogebra);
+    if (state.failed.length) { try { await autoRepair(); } catch (e) {} }
     pstep('draw', 'done');
     state.phase = 'done';
   } catch (err) {
@@ -1007,9 +1013,17 @@ async function loadSample() {
   } catch (err) { showError(err); }
 }
 
-async function repairFigure() {
+async function autoRepair() {
+  if (!state.result || !state.failed.length || state.autoRepairDone) return;
+  if (!(state.serverKey || cfg.key)) return;   // 没配密钥就只提示，不弹设置框
+  state.autoRepairDone = true;
+  toast('有 ' + state.failed.length + ' 条绘图指令没执行成功，正在自动修复图形…', 4000);
+  await repairFigure(true);
+}
+
+async function repairFigure(auto) {
   if (!state.result || !state.failed.length) return;
-  if (!ensureKey()) return;
+  if (!auto && !ensureKey()) return;
   const g = state.result.geogebra || {};
   const btn = $('#repairBtn');
   btn.disabled = true; btn.textContent = 'AI 正在修复…';
@@ -1226,8 +1240,40 @@ function sanitizeCmd(raw) {
   c = c.replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
        .replace(/（/g, '(').replace(/）/g, ')')
        .replace(/，/g, ',').replace(/＝/g, '=').replace(/；/g, ';');
+  // 模型偶尔把 LaTeX 写进绘图指令：\sqrt{2}、\frac{1}{2}、\left(、x^{2} 等，GeoGebra 不认，统一换成它能执行的写法
+  c = c.replace(/\\left|\\right/g, '')
+       .replace(/\\cdot|\\times/g, '*').replace(/\\div/g, '/')
+       .replace(/\\sqrt\s*\{([^{}]*)\}/g, 'sqrt($1)')
+       .replace(/\\sqrt\s*([0-9A-Za-z.]+)/g, 'sqrt($1)')
+       .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '(($1)/($2))')
+       .replace(/\\pi/g, 'pi').replace(/\\angle/g, 'Angle').replace(/\\triangle/g, 'Polygon')
+       .replace(/\\,|\\;|\\!|\\quad/g, ' ')
+       .replace(/√\s*\{([^{}]*)\}/g, 'sqrt($1)').replace(/√\s*([0-9A-Za-z.]+)/g, 'sqrt($1)')
+       .replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, 'pi')
+       .replace(/\bIntersection\s*\(/g, 'Intersect(')
+       .replace(/\bsqrt\s*\{([^{}]*)\}/g, 'sqrt($1)')
+       .replace(/\^\s*\{([^{}]*)\}/g, '^($1)');
   c = c.replace(/[;；\s]+$/, '').trim();
   return c;
+}
+
+/* 同一条指令的几种等价写法：原样不行就换一种再试，减少「一半画出来一半没画」 */
+function cmdVariants(c) {
+  const list = [c];
+  // 去掉中文变量名/全角空格残留
+  list.push(c.replace(/\u3000/g, ' '));
+  // 幂次写法：x^2 vs x^(2)
+  if (/\^\(([^()]+)\)/.test(c)) list.push(c.replace(/\^\(([^()]+)\)/g, '^$1'));
+  // 花括号参数 → 圆括号
+  if (/[{}]/.test(c)) list.push(c.replace(/\{/g, '(').replace(/\}/g, ')'));
+  // Intersect(a, b) ↔ Intersect[a, b]
+  if (/^\s*[A-Za-z][A-Za-z0-9_]*\s*=/.test(c) || /^[A-Za-z]+\s*\(/.test(c)) {
+    if (/Intersect\(/.test(c)) list.push(c.replace(/Intersect\(/g, 'Intersect[').replace(/\)\s*$/, ']'));
+    if (/Intersect\[/.test(c)) list.push(c.replace(/Intersect\[/g, 'Intersect(').replace(/\]\s*$/, ')'));
+  }
+  // 分隔符全角/半角
+  list.push(c.replace(/，/g, ',').replace(/：/g, ':'));
+  return Array.from(new Set(list)).filter(Boolean);
 }
 
 function ensureGGB() {
@@ -1351,7 +1397,10 @@ async function drawFigure(gg) {
     if (!c) return;
     if (/^t\s*=/i.test(c)) return;   // 不允许覆盖滑块 t
     let ok = false;
-    try { ok = !!api.evalCommand(c); } catch (e) { ok = false; }
+    for (const variant of cmdVariants(c)) {
+      try { ok = !!api.evalCommand(variant); } catch (e) { ok = false; }
+      if (ok) break;
+    }
     if (!ok) { if (state.failed.indexOf(c) < 0) state.failed.push(c); return; }
     const lab = c.split('=')[0].trim();
     if (/^[A-Za-z][A-Za-z0-9_]*$/.test(lab)) labels.push(lab);
@@ -1540,7 +1589,7 @@ function bindEvents() {
     updateT(v);
   });
   $('#problemText').addEventListener('input', () => { autoGrow($('#problemText')); updateProblemPreview(); });
-  $('#repairBtn').addEventListener('click', repairFigure);
+  $('#repairBtn').addEventListener('click', () => repairFigure(false));
   $('#showFailedBtn').addEventListener('click', () => { $('#cmdDetails').open = true; $('#cmdDetails').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   $('#copyCmdBtn').addEventListener('click', () => {
     const text = $('#cmdList').textContent || '';

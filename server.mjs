@@ -86,7 +86,7 @@ button.primary:disabled{opacity:.6;cursor:default}
     <span class="tag">拍照识题 · 动点演示</span>
   </div>
   <h2>请输入访问口令</h2>
-  <p class="lede">这个站点是邀请制的小工具，向分享链接的人要一下口令即可进入。</p>
+  <p class="lede">每一道动点题，都是把「看不懂」走成「不过如此」的一小步。</p>
   <form id="form" autocomplete="off" novalidate>
     <label for="code">访问口令</label>
     <div class="field">
@@ -98,7 +98,7 @@ button.primary:disabled{opacity:.6;cursor:default}
     <button class="primary" id="submit" type="submit">进入动点实验室</button>
   </form>
   <p class="msg" id="msg" role="alert" aria-live="polite"></p>
-  <p class="foot"><b>提示</b>：验证通过后，这台设备 30 天内不用再输口令；如果口令被更换，需要重新输入。<br>忘了口令？请找分享给你链接的人。</p>
+  <p class="foot" style="text-align:center;letter-spacing:.02em">数学就像爬楼梯，<br>不是站在原地等“突然开窍”，<br>而是一阶一阶把基础踩稳。</p>
 </main>
 <script>
 (function(){
