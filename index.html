@@ -686,14 +686,16 @@ async function callModel(opt) {
 
 /* 把模型误写的单反斜杠（如 \sqrt）补成合法的 \\，避免 JSON.parse 失败 */
 function repairJson(s) {
-  let out = '', esc = false;
-  for (let i = 0; i < s.length; i++) {
+  let out = '', i = 0;
+  while (i < s.length) {
     const ch = s[i];
-    if (esc) { out += ('\\"/bfnrtu'.indexOf(ch) >= 0 ? '\\' : '\\\\') + ch; esc = false; continue; }
-    if (ch === '\\') { esc = true; continue; }
-    out += ch;
+    if (ch !== '\\') { out += ch; i++; continue; }
+    const nx = s[i + 1];
+    if (nx === '"' || nx === '\\' || nx === '/') { out += '\\' + nx; i += 2; continue; }
+    if (nx === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 2, i + 6))) { out += s.slice(i, i + 6); i += 6; continue; }
+    // 其余反斜杠都当 LaTeX（\frac \sqrt \ne \times \triangle ...），按普通字符转义，免得被当成 \f \n \t
+    out += '\\\\'; i++;
   }
-  if (esc) out += '\\\\';
   return out;
 }
 
@@ -928,12 +930,13 @@ async function runAnalysis(text, fromImage) {
 
   let thinkBuf = '', lastThink = 0;
   try {
-    const content = await callModel({
+    const sysUser = '题目：\n' + text + '\n\n配图描述：' + (state.figureDesc || '（无配图描述）') + '\n\n请按要求输出 JSON。';
+    let content = await callModel({
       messages: [
         { role: 'system', content: ANALYSIS_SYS },
-        { role: 'user', content: '题目：\n' + text + '\n\n配图描述：' + (state.figureDesc || '（无配图描述）') + '\n\n请按要求输出 JSON。' }
+        { role: 'user', content: sysUser }
       ],
-      stream: true, json: true, maxTokens: 8000, signal: state.abort.signal,
+      stream: true, json: true, maxTokens: 16000, signal: state.abort.signal,
       onReasoning: (d) => {
         thinkBuf += d;
         const now = Date.now();
@@ -944,8 +947,24 @@ async function runAnalysis(text, fromImage) {
         }
       }
     });
+    let parsed = null;
+    try { parsed = extractJson(content); }
+    catch (e1) {
+      // 输出被截断或转义出错：自动让模型重出一遍完整 JSON（只重试一次）
+      thinkEl.hidden = false; thinkEl.textContent = 'AI 输出格式有点问题，正在自动重新生成…';
+      content = await callModel({
+        messages: [
+          { role: 'system', content: ANALYSIS_SYS },
+          { role: 'user', content: sysUser },
+          { role: 'assistant', content: String(content).slice(0, 24000) },
+          { role: 'user', content: '上面的输出不是合法的 JSON（可能是内容太长被截断，或字符串里的反斜杠没写成两个）。请重新输出一个完整、合法的 JSON 对象：只输出 JSON 本身，不要代码块、不要注释；字符串里每个反斜杠都写成两个；分析文字适当精炼，确保一次输出完整。' }
+        ],
+        stream: true, json: true, maxTokens: 16000, signal: state.abort.signal
+      });
+      parsed = extractJson(content);
+    }
     pstep('think', 'done'); pstep('draw', 'active');
-    const res = normalizeResult(extractJson(content));
+    const res = normalizeResult(parsed);
     state.result = res;
     state.failed = [];
     stopTimer();
