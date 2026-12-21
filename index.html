@@ -169,6 +169,8 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 .answer-detail{margin:0;font-size:14px;color:var(--ink-2);line-height:1.72}
 .empty{margin:0;color:var(--muted);font-size:14px}
 .footnote{grid-column:1/-1;margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
+.problem-preview{margin-top:10px;padding:11px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);font-size:14.5px;line-height:1.95;color:var(--ink)}
+.problem-preview::before{content:"公式预览";display:block;font-size:11.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
 .katex{font-size:1.04em}
 .katex-display{margin:.4em 0}
 
@@ -239,7 +241,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
     <span id="keyLabel">API 设置</span><i id="keyDot" class="dot"></i>
   </button>
 </header>
-<div id="offlineBar" class="offline-bar" hidden>没有连接到本地服务：请在本项目目录运行 <code>node server.mjs</code>，再打开终端里显示的地址（默认 <code>http://localhost:8787</code>）。直接双击打开 HTML 文件无法调用 DeepSeek 接口。</div>
+<div id="offlineBar" class="offline-bar" hidden>没有连接到后端服务：请检查网络后刷新页面；如果你是自己部署的，确认服务已启动并已设置 <code>DEEPSEEK_API_KEY</code>。直接双击打开 HTML 文件无法调用 DeepSeek 接口。</div>
 
 <main>
   <!-- 入口 -->
@@ -309,6 +311,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
         <button id="reanalyzeBtn" class="btn sm" type="button">按修改后的题目重新分析</button>
       </div>
       <textarea id="problemText" class="problem-text" rows="4" spellcheck="false" aria-label="题目文字"></textarea>
+      <div id="problemPreview" class="problem-preview" hidden aria-label="题目公式预览"></div>
       <p id="warnNote" class="warn-note" hidden></p>
       <details id="imgDetails" class="img-details" hidden>
         <summary>查看原题图片</summary>
@@ -394,7 +397,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 <dialog id="settingsDlg" class="dialog" aria-labelledby="settingsTitle">
   <form method="dialog" id="settingsForm">
     <h3 id="settingsTitle">API 设置</h3>
-    <p class="dialog-desc">页面通过本地服务把请求转发给 DeepSeek。密钥只保存在这台电脑的浏览器里，不会写进代码，也不会发给其他服务器。</p>
+    <p class="dialog-desc">页面通过站点的后端服务把请求转发给 DeepSeek。如果站点已经配置好服务端密钥，这里不用填；自己填的密钥只保存在本机浏览器里，不会写进代码。</p>
     <label class="field"><span>DeepSeek API Key</span>
       <input id="keyInput" type="password" autocomplete="off" placeholder="sk-...">
     </label>
@@ -402,8 +405,9 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
     <details class="adv">
       <summary>高级设置</summary>
       <label class="field"><span>模型</span><input id="modelInput" type="text" placeholder="deepseek-flash"></label>
-      <label class="field"><span>接口地址（本地代理）</span><input id="endpointInput" type="text" placeholder="/api/chat"></label>
-      <p class="hint">默认模型 <code>deepseek-flash</code>（DeepSeek-V4.1-Flash，支持图片理解与 JSON 输出）。如果服务端启动时已设置环境变量 <code>DEEPSEEK_API_KEY</code>，这里可以不填。</p>
+      <label class="field"><span>接口地址（服务端代理）</span><input id="endpointInput" type="text" placeholder="/api/chat"></label>
+      <p class="hint">默认模型 <code>deepseek-flash</code>（DeepSeek-V4.1-Flash，支持图片理解与 JSON 输出）。如果站点管理员已在服务端设置环境变量 <code>DEEPSEEK_API_KEY</code>，这里可以不填。</p>
+      <button type="button" id="lockBtn" class="btn ghost sm" style="margin-top:8px">退出当前口令（共用电脑时用）</button>
     </details>
     <div class="dialog-actions">
       <button type="button" id="saveSettings" class="btn primary">保存</button>
@@ -426,6 +430,27 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 
 /* ---------- 工具 ---------- */
 const $ = (sel, root) => (root || document).querySelector(sel);
+/* KaTeX 加载兜底：jsDelivr 不通时换 unpkg / cdnjs，加载完自动重渲染当前结果 */
+(function () {
+  if (window.katex) return;
+  const urls = ['https://unpkg.com/katex@0.16.11/dist/katex.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js'];
+  let i = 0;
+  function next() {
+    if (window.katex || i >= urls.length) return;
+    const s = document.createElement('script');
+    s.src = urls[i++];
+    s.onload = function () { if (window.katex && state.result) { try { renderResult(state.result); } catch (e) {} } };
+    s.onerror = next;
+    document.head.appendChild(s);
+  }
+  setTimeout(function () {
+    if (window.katex) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet'; l.href = 'https://unpkg.com/katex@0.16.11/dist/katex.min.css';
+    document.head.appendChild(l);
+    next();
+  }, 1500);
+})();
 const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 const LS = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
@@ -574,12 +599,12 @@ const SAMPLE = {
 const SAMPLE_TEXT = '如图，矩形 ABCD 中，AB=8，BC=6。动点 P 从点 A 出发沿 AB 向点 B 运动，速度为 1 单位/秒；同时动点 Q 从点 B 出发沿 BC 向点 C 运动，速度为 1 单位/秒。当一点到达终点时，另一点也停止运动。设运动时间为 t 秒（0≤t≤6），△PBQ 的面积为 S。\n(1) 求 S 关于 t 的函数关系式；\n(2) 当 S=7 时，求 t 的值；\n(3) S 是否有最大值？若有，求出最大值及此时 t 的值。';
 
 /* =====================================================================
- *  调用 DeepSeek（经本地代理 /api/chat，流式返回）
+ *  调用 DeepSeek（经服务端代理 /api/chat，流式返回）
  * ===================================================================== */
 function friendlyError(err) {
   const msg = (err && err.message) ? err.message : String(err);
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
-    return '连不上后端服务。请确认已在本项目目录运行 node server.mjs，并通过终端显示的地址（默认 http://localhost:8787）打开页面。';
+    return '连不上后端服务。请检查网络后刷新页面；如果一直失败，请联系分享链接给你的人。';
   }
   return msg;
 }
@@ -605,6 +630,12 @@ async function callModel(opt) {
   };
 
   let res = await send(payload);
+  if (res.status === 401) {
+    const m = await readError(res);
+    // 站点口令过期或被更换：回口令页重新输入
+    if (/口令/.test(m)) { location.href = '/gate'; throw new Error('访问口令已失效，请重新输入口令。'); }
+    throw new Error(m);
+  }
   if (res.status === 400) {
     const msg = await readError(res);
     // 兼容处理：如果模型/网关不接受 thinking 或 response_format，去掉这两个可选参数重试一次
@@ -785,6 +816,12 @@ function saveSettings() {
   $('#settingsDlg').close();
   updateKeyBadge();
   toast('设置已保存');
+}
+
+function lockSite() {
+  fetch('/api/lock', { method: 'POST' }).catch(function () {}).then(function () {
+    location.href = '/gate';
+  });
 }
 
 function ensureKey() {
@@ -1005,24 +1042,112 @@ async function repairFigure() {
 /* =====================================================================
  *  文本与数学公式渲染
  * ===================================================================== */
+/* 公式渲染：兼容 $...$、$$...$$、\(...\)、\[...\]，以及模型没加定界符的「裸 LaTeX」 */
+const MATH_CH = /[A-Za-z0-9=+\-*/^_.,;:'"()\[\]|<>!~]/;
+function splitMath(str) {
+  const s = str
+    .replace(/\\\[([\s\S]+?)\\\]/g, (m, p) => '$$' + p + '$$')
+    .replace(/\\\(([\s\S]+?)\\\)/g, (m, p) => '$' + p + '$');
+  const out = [];
+  const re = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+  let last = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > last) out.push({ type: 'text', value: s.slice(last, m.index) });
+    if (m[1] !== undefined) out.push({ type: 'math', value: m[1], display: true });
+    else out.push({ type: 'math', value: m[2], display: false });
+    last = re.lastIndex;
+  }
+  if (last < s.length) out.push({ type: 'text', value: s.slice(last) });
+  return out;
+}
+function wrapBareLatex(text) {
+  const out = [];
+  const n = text.length;
+  let i = 0, buf = '';
+  while (i < n) {
+    if (text[i] === '\\' && /[A-Za-z]/.test(text[i + 1] || '')) {
+      // 向前吃进紧邻的数学字符：让 AP=\sqrt{...} 整段成为一条公式
+      let start = i;
+      while (start > 0) {
+        const c = text[start - 1];
+        if (MATH_CH.test(c)) { start--; continue; }
+        if (c === ' ' && start > 1 && MATH_CH.test(text[start - 2])) { start--; continue; }
+        break;
+      }
+      // 这些字符刚才已经当普通文字塞进 buf 了，要退回去，否则会重复显示
+      if (i - start > 0) buf = buf.slice(0, Math.max(0, buf.length - (i - start)));
+      // 向后扫描：花括号配对，遇中文或句读停
+      let j = i, depth = 0;
+      while (j < n) {
+        const c = text[j];
+        if (c === '\\') {
+          const mm = /^\\([A-Za-z]+|.)/.exec(text.slice(j));
+          j += mm ? mm[0].length : 1;
+          continue;
+        }
+        if (c === '{') { depth++; j++; continue; }
+        if (c === '}') { if (depth === 0) break; depth--; j++; continue; }
+        if (depth > 0) { j++; continue; }
+        if (MATH_CH.test(c)) { j++; continue; }
+        if (c === ' ') {
+          const rest = text.slice(j + 1);
+          if (/^\\/.test(rest) || /^[=+\-*/^_)\]}>,<]/.test(rest) || /^[A-Za-z](?![A-Za-z])/.test(rest)) { j++; continue; }
+          break;
+        }
+        break;
+      }
+      let end = j;
+      while (end > start && (text[end - 1] === ' ' || /[=+\-*/^_,;]/.test(text[end - 1]))) end--;
+      const piece = text.slice(start, end).trim();
+      if (buf) { out.push({ type: 'text', value: buf }); buf = ''; }
+      if (piece) out.push({ type: 'math', value: piece, display: false });
+      i = end > i ? end : i + 1;
+      continue;
+    }
+    buf += text[i]; i++;
+  }
+  if (buf) out.push({ type: 'text', value: buf });
+  return out;
+}
+function normalizeTex(tex) {
+  return String(tex)
+    .replace(/\\geqslant(?![A-Za-z])/g, '\\geq')
+    .replace(/\\leqslant(?![A-Za-z])/g, '\\leq')
+    .replace(/\\cfrac(?![A-Za-z])/g, '\\dfrac')
+    .replace(/\\degree(?![A-Za-z])/g, '^{\\circ}')
+    .replace(/\\mbox(?![A-Za-z])/g, '\\text')
+    .replace(/\\rm(?![A-Za-z])/g, '\\mathrm')
+    .replace(/\\Bbb(?![A-Za-z])/g, '\\mathbb')
+    .replace(/\\overrightarrow(?![A-Za-z])/g, '\\overrightarrow');
+}
 function renderMath(el, text) {
   el.textContent = '';
   const str = (text === null || text === undefined) ? '' : String(text);
-  const parts = str.split(/\$([^$]+)\$/g);
-  for (let i = 0; i < parts.length; i++) {
-    const p = parts[i];
-    if (!p) continue;
-    if (i % 2 === 1) {
-      const span = document.createElement('span');
-      span.className = 'math';
-      if (window.katex && typeof window.katex.render === 'function') {
-        try { window.katex.render(p, span, { throwOnError: false, displayMode: false }); } catch (e) { span.textContent = p; }
-      } else { span.textContent = p; }
-      el.appendChild(span);
-    } else {
-      el.appendChild(document.createTextNode(p));
-    }
+  const segs = [];
+  for (const seg of splitMath(str)) {
+    if (seg.type === 'math') segs.push(seg);
+    else for (const b of wrapBareLatex(seg.value)) segs.push(b);
   }
+  for (const seg of segs) {
+    if (seg.type === 'text') { if (seg.value) el.appendChild(document.createTextNode(seg.value)); continue; }
+    const span = document.createElement('span');
+    span.className = 'math';
+    if (window.katex && typeof window.katex.render === 'function') {
+      try {
+        window.katex.render(normalizeTex(seg.value), span, { throwOnError: false, displayMode: !!seg.display, strict: 'ignore' });
+      } catch (e) { span.textContent = seg.value; }
+    } else { span.textContent = seg.value; }
+    el.appendChild(span);
+  }
+}
+function updateProblemPreview() {
+  const box = $('#problemPreview');
+  if (!box) return;
+  const text = String($('#problemText').value || '').trim();
+  // 只有题目里真的写了公式（$ 或反斜杠命令）才显示预览，纯文字题目不重复占地方
+  if (!text || !/[$\\]/.test(text)) { box.hidden = true; box.textContent = ''; return; }
+  box.hidden = false;
+  renderMath(box, text);
 }
 
 function autoGrow(el) {
@@ -1034,6 +1159,7 @@ function autoGrow(el) {
 function renderProblem() {
   $('#problemText').value = state.problemText || '';
   autoGrow($('#problemText'));
+  updateProblemPreview();
   $('#ocrNote').textContent = state.source === 'sample' ? '示例题 · 可修改后重新分析' : (state.image ? 'AI 识别 · 可直接修改' : '手动输入');
   const warn = $('#warnNote');
   if (state.warnings) { warn.hidden = false; warn.textContent = '识别提醒：' + state.warnings; } else { warn.hidden = true; warn.textContent = ''; }
@@ -1413,7 +1539,7 @@ function bindEvents() {
     try { state.ggb.setValue('t', v); } catch (e) {}
     updateT(v);
   });
-  $('#problemText').addEventListener('input', () => autoGrow($('#problemText')));
+  $('#problemText').addEventListener('input', () => { autoGrow($('#problemText')); updateProblemPreview(); });
   $('#repairBtn').addEventListener('click', repairFigure);
   $('#showFailedBtn').addEventListener('click', () => { $('#cmdDetails').open = true; $('#cmdDetails').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   $('#copyCmdBtn').addEventListener('click', () => {
@@ -1426,6 +1552,7 @@ function bindEvents() {
 
   $('#keyBtn').addEventListener('click', openSettings);
   $('#saveSettings').addEventListener('click', saveSettings);
+  $('#lockBtn').addEventListener('click', lockSite);
 
   let resizeRaf = 0;
   window.addEventListener('resize', () => {
