@@ -20,7 +20,7 @@ import crypto from 'node:crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 const BASE = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
 const SERVER_KEY = (process.env.DEEPSEEK_API_KEY || '').trim();
 const MAX_BODY = 30 * 1024 * 1024; // 30MB，足够容纳压缩后的题目图片
