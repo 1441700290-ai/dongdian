@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>动点实验室 · 初中数学动点题 AI 图解</title>
+<title>动点实验室 · 中学数学动点题 AI 图解</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <style>
@@ -31,6 +31,20 @@ code{background:#efe9da;border-radius:5px;padding:1px 5px}
 kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
 .spacer{flex:1 1 auto}
 .muted{color:var(--muted)}
+
+
+/* ---------- 背景数学元素（装饰，不挡操作） ---------- */
+.bg-math{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-math svg{position:absolute;display:block}
+main{position:relative;z-index:1}
+.bg-fig-a{left:-30px;top:110px;width:clamp(250px,30vw,430px);height:auto;opacity:.6}
+.bg-fig-b{right:-40px;bottom:40px;width:clamp(230px,26vw,380px);height:auto;opacity:.5}
+.bg-ruler-tri{right:clamp(14px,5vw,100px);top:clamp(90px,14vh,150px);width:clamp(90px,9vw,140px);height:auto;animation:bgFloatA 9s ease-in-out infinite}
+.bg-ruler-rect{left:clamp(16px,5vw,90px);bottom:clamp(30px,8vh,90px);width:clamp(150px,17vw,250px);height:auto;animation:bgFloatB 11s ease-in-out infinite}
+@keyframes bgFloatA{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(-3deg)}}
+@keyframes bgFloatB{0%,100%{transform:translateY(0) rotate(14deg)}50%{transform:translateY(10px) rotate(19deg)}}
+@media (max-width:820px){.bg-math{display:none}}
+@media (prefers-reduced-motion:reduce){.bg-ruler-tri,.bg-ruler-rect{animation:none}}
 
 /* ---------- 顶栏 ---------- */
 .topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:10px clamp(14px,3vw,32px);background:rgba(255,253,248,.9);backdrop-filter:saturate(1.2) blur(10px);-webkit-backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
@@ -223,6 +237,65 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 </style>
 </head>
 <body>
+<div class="bg-math" aria-hidden="true">
+  <!-- 左上：坐标系里的动点三角形 -->
+  <svg class="bg-fig-a" viewBox="0 0 360 280" fill="none">
+    <g stroke="#1d5c8a" stroke-opacity=".13" stroke-width="1">
+      <path d="M24 244 H336 M48 264 V16"/>
+      <path d="M24 196 H336 M24 148 H336 M24 100 H336 M24 52 H336" stroke-dasharray="3 7"/>
+      <path d="M96 264 V16 M144 264 V16 M192 264 V16 M240 264 V16 M288 264 V16" stroke-dasharray="3 7"/>
+    </g>
+    <polygon points="48,244 288,244 168,52" fill="#1d5c8a" fill-opacity=".05" stroke="#1d5c8a" stroke-opacity=".22" stroke-width="1.6"/>
+    <line x1="168" y1="52" x2="288" y2="244" stroke="#cf5f27" stroke-opacity=".28" stroke-width="1.4" stroke-dasharray="6 6"/>
+    <circle cx="168" cy="52" r="4" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle cx="48" cy="244" r="4" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle cx="288" cy="244" r="4" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle r="6" fill="#cf5f27" fill-opacity=".55">
+      <animate attributeName="cx" values="48;288;48" dur="10s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="244;244;244" dur="10s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="6" fill="#cf5f27" fill-opacity=".45">
+      <animate attributeName="cx" values="168;288;168" dur="6s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="52;244;52" dur="6s" repeatCount="indefinite"/>
+    </circle>
+  </svg>
+
+  <!-- 右下：带刻度的直角坐标系与圆弧 -->
+  <svg class="bg-fig-b" viewBox="0 0 320 260" fill="none">
+    <g stroke="#1d5c8a" stroke-opacity=".12" stroke-width="1.2">
+      <path d="M28 214 H300 M52 236 V24"/>
+      <circle cx="52" cy="214" r="96" stroke-dasharray="5 6"/>
+    </g>
+    <path d="M52 118 L148 214" stroke="#cf5f27" stroke-opacity=".3" stroke-width="1.6"/>
+    <path d="M52 118 L244 214" stroke="#cf5f27" stroke-opacity=".22" stroke-width="1.6" stroke-dasharray="6 6"/>
+    <circle cx="52" cy="118" r="4.5" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle cx="148" cy="214" r="4.5" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle cx="244" cy="214" r="4.5" fill="#1d5c8a" fill-opacity=".35"/>
+    <circle r="6" fill="#cf5f27" fill-opacity=".5">
+      <animate attributeName="cx" values="148;244;148" dur="7s" repeatCount="indefinite"/>
+      <animate attributeName="cy" values="214;214;214" dur="7s" repeatCount="indefinite"/>
+    </circle>
+  </svg>
+
+  <!-- 右上：三角尺 -->
+  <svg class="bg-ruler-tri" viewBox="0 0 150 130" fill="none">
+    <path d="M14 116 L136 116 L14 12 Z" fill="#e2eef7" fill-opacity=".55" stroke="#1d5c8a" stroke-opacity=".3" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M42 96 L92 96 L42 48 Z" fill="#fffdf8" fill-opacity=".7" stroke="#1d5c8a" stroke-opacity=".22" stroke-width="1.2" stroke-linejoin="round"/>
+    <g stroke="#1d5c8a" stroke-opacity=".28" stroke-width="1">
+      <path d="M32 116 v-7 M50 116 v-10 M68 116 v-7 M86 116 v-10 M104 116 v-7 M122 116 v-10"/>
+      <path d="M14 98 h7 M14 80 h10 M14 62 h7 M14 44 h10 M14 26 h7"/>
+    </g>
+  </svg>
+
+  <!-- 左下：直尺 -->
+  <svg class="bg-ruler-rect" viewBox="0 0 260 56" fill="none">
+    <rect x="4" y="12" width="252" height="34" rx="6" fill="#fcebdf" fill-opacity=".5" stroke="#cf5f27" stroke-opacity=".28" stroke-width="1.6"/>
+    <g stroke="#cf5f27" stroke-opacity=".32" stroke-width="1">
+      <path d="M22 12 v10 M40 12 v7 M58 12 v10 M76 12 v7 M94 12 v10 M112 12 v7 M130 12 v10 M148 12 v7 M166 12 v10 M184 12 v7 M202 12 v10 M220 12 v7 M238 12 v10"/>
+    </g>
+  </svg>
+</div>
+
 <header class="topbar">
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
@@ -246,7 +319,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 <main>
   <!-- 入口 -->
   <section id="intake" class="intake" aria-labelledby="intakeTitle">
-    <p class="eyebrow">初中数学 · 动点问题</p>
+    <p class="eyebrow">中学数学 · 动点问题</p>
     <h2 id="intakeTitle">把动点题拍下来，让图形动起来</h2>
     <p class="lede">上传题目图片，AI 会识别题目、拆出临界条件与重难点，并生成 GeoGebra 动态图。拖动滑块，看动点怎么走、面积怎么变。</p>
     <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="上传题目图片">
