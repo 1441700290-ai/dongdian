@@ -9,9 +9,9 @@
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <style>
 :root{
-  --bg:#f4f0e6; --surface:#fffdf8; --surface-2:#faf6ec;
-  --ink:#1c2836; --ink-2:#3b4a5b; --muted:#687686;
-  --line:#e2d9c7; --line-2:#efe8d9;
+  --bg:#eaf1f8; --surface:#ffffff; --surface-2:#f4f8fc;
+  --ink:#16212d; --ink-2:#38485a; --muted:#62758a;
+  --line:#d8e3ee; --line-2:#e7eef6;
   --primary:#1d5c8a; --primary-2:#164a70; --primary-soft:#e2eef7; --primary-line:#bcd6e8;
   --accent:#cf5f27; --accent-soft:#fcebdf; --accent-line:#f1c6aa;
   --good:#2c7a5b; --good-soft:#e6f3ec; --bad:#b9382c; --bad-soft:#fbe9e6;
@@ -22,7 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 460px at 88% -8%,#fdf6e6 0%,rgba(253,246,230,0) 62%),var(--bg);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 500px at 88% -8%,#dcecfa 0%,rgba(220,236,250,0) 62%),radial-gradient(900px 480px at -6% 102%,#dff1e8 0%,rgba(223,241,232,0) 58%),var(--bg);-webkit-font-smoothing:antialiased}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 img{max-width:100%;display:block}
@@ -39,8 +39,8 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
 main{position:relative;z-index:1}
 .bg-fig-a{left:-30px;top:110px;width:clamp(250px,30vw,430px);height:auto;opacity:.6}
 .bg-fig-b{right:-40px;bottom:40px;width:clamp(230px,26vw,380px);height:auto;opacity:.5}
-.bg-ruler-tri{right:clamp(14px,5vw,100px);top:clamp(90px,14vh,150px);width:clamp(90px,9vw,140px);height:auto;animation:bgFloatA 9s ease-in-out infinite}
-.bg-ruler-rect{left:clamp(16px,5vw,90px);bottom:clamp(30px,8vh,90px);width:clamp(150px,17vw,250px);height:auto;animation:bgFloatB 11s ease-in-out infinite}
+.bg-ruler-tri{right:clamp(16px,5vw,96px);top:clamp(80px,12vh,140px);width:clamp(170px,17vw,270px);height:auto;animation:bgFloatA 9s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(29,92,138,.16))}
+.bg-ruler-rect{left:clamp(16px,5vw,90px);bottom:clamp(30px,8vh,90px);width:clamp(180px,20vw,300px);height:auto;animation:bgFloatB 11s ease-in-out infinite;filter:drop-shadow(0 8px 16px rgba(207,95,39,.14))}
 @keyframes bgFloatA{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-14px) rotate(-3deg)}}
 @keyframes bgFloatB{0%,100%{transform:translateY(0) rotate(14deg)}50%{transform:translateY(10px) rotate(19deg)}}
 @media (max-width:820px){.bg-math{display:none}}
@@ -277,14 +277,19 @@ main{position:relative;z-index:1}
     </circle>
   </svg>
 
-  <!-- 右上：三角尺 -->
-  <svg class="bg-ruler-tri" viewBox="0 0 150 130" fill="none">
-    <path d="M14 116 L136 116 L14 12 Z" fill="#e2eef7" fill-opacity=".55" stroke="#1d5c8a" stroke-opacity=".3" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M42 96 L92 96 L42 48 Z" fill="#fffdf8" fill-opacity=".7" stroke="#1d5c8a" stroke-opacity=".22" stroke-width="1.2" stroke-linejoin="round"/>
-    <g stroke="#1d5c8a" stroke-opacity=".28" stroke-width="1">
-      <path d="M32 116 v-7 M50 116 v-10 M68 116 v-7 M86 116 v-10 M104 116 v-7 M122 116 v-10"/>
-      <path d="M14 98 h7 M14 80 h10 M14 62 h7 M14 44 h10 M14 26 h7"/>
-    </g>
+  <!-- 右上：三角尺（大号） -->
+  <svg class="bg-ruler-tri" viewBox="0 0 210 186" fill="none">
+    <defs>
+      <linearGradient id="triFill" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#bfe0f7" stop-opacity=".62"/>
+        <stop offset="1" stop-color="#7fb6dd" stop-opacity=".38"/>
+      </linearGradient>
+    </defs>
+    <path d="M18 166 L194 166 L18 14 Z" fill="url(#triFill)" stroke="#1d5c8a" stroke-opacity=".42" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M58 140 L132 140 L58 62 Z" fill="#ffffff" fill-opacity=".62" stroke="#1d5c8a" stroke-opacity=".28" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M18 152 h14 M18 136 h20 M18 120 h14 M18 104 h20 M18 88 h14 M18 72 h20 M18 56 h14 M18 40 h20 M18 24 h14" stroke="#1d5c8a" stroke-opacity=".34" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M46 166 v-14 M68 166 v-20 M90 166 v-14 M112 166 v-20 M134 166 v-14 M156 166 v-20 M178 166 v-14" stroke="#1d5c8a" stroke-opacity=".34" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="18" cy="166" r="4" fill="#1d5c8a" fill-opacity=".4"/>
   </svg>
 
   <!-- 左下：直尺 -->

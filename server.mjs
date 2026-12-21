@@ -47,10 +47,10 @@ const GATE_HTML = `<!doctype html>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1/style.css">
 <style>
-:root{--bg:#f4f0e6;--surface:#fffdf8;--surface-2:#faf6ec;--ink:#1c2836;--ink-2:#3b4a5b;--muted:#687686;--line:#e2d9c7;--primary:#1d5c8a;--primary-2:#164a70;--primary-soft:#e2eef7;--bad:#b9382c;--bad-soft:#fbe9e6;--shadow:0 1px 2px rgba(28,40,54,.05),0 18px 44px -18px rgba(28,40,54,.28);--font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--bg:#eaf1f8;--surface:#ffffff;--surface-2:#f4f8fc;--ink:#16212d;--ink-2:#38485a;--muted:#62758a;--line:#d8e3ee;--primary:#1d5c8a;--primary-2:#164a70;--primary-soft:#e2eef7;--bad:#b9382c;--bad-soft:#fbe9e6;--shadow:0 1px 2px rgba(28,40,54,.05),0 18px 44px -18px rgba(28,40,54,.28);--font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 460px at 88% -8%,#fdf6e6 0%,rgba(253,246,230,0) 62%),radial-gradient(900px 420px at 0% 100%,#e7f0f7 0%,rgba(231,240,247,0) 60%),var(--bg);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 500px at 88% -8%,#dcecfa 0%,rgba(220,236,250,0) 62%),radial-gradient(900px 460px at 0% 100%,#dff1e8 0%,rgba(223,241,232,0) 60%),var(--bg);-webkit-font-smoothing:antialiased}
 .card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:30px 28px 24px}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.06em}
