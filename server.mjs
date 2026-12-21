@@ -15,50 +15,13 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import crypto from 'node:crypto';
-
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
 const BASE = (process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
 const SERVER_KEY = (process.env.DEEPSEEK_API_KEY || '').trim();
 const MAX_BODY = 30 * 1024 * 1024; // 30MB，足够容纳压缩后的题目图片
-// ===== 访问口令 =====
-const ACCESS_PASSWORD = (process.env.ACCESS_PASSWORD || '').trim();
-const COOKIE_SECRET = (process.env.APP_SECRET_KEY || 'f8k2d9x7qz1m4n6p0r3s5t').trim();
-
-function sign(value) {
-  return crypto.createHmac('sha256', COOKIE_SECRET).update(value).digest('hex');
-}
-function parseCookies(req) {
-  const out = {};
-  (req.headers.cookie || '').split(';').forEach(part => {
-    const i = part.indexOf('=');
-    if (i === -1) return;
-    out[part.slice(0, i).trim()] = part.slice(i + 1).trim();
-  });
-  return out;
-}
-function isLoggedIn(req) {
-  const token = parseCookies(req)['auth_token'];
-  if (!token) return false;
-  const [v, sig] = token.split('.');
-  if (!v || !sig) return false;
-  return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(sign(v)));
-}
-function loginHtml(err) {
-  const e = err ? `<p style="color:red;margin-top:8px;">${err}</p>` : '';
-  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{font-family:system-ui;background:#f5f1e8;display:flex;justify-content:center;align-items:center;height:100vh;margin:0}.box{background:#fff;padding:40px;border-radius:12px;width:320px;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,.1)}input{width:100%;padding:10px;margin:12px 0;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}button{width:100%;padding:10px;background:#2563eb;color:#fff;border:none;border-radius:8px;cursor:pointer}</style></head><body><div class="box"><h2>请输入访问口令</h2><form method="POST" action="/login"><input type="password" name="password" placeholder="输入口令" required><button>进入</button></form>${e}</div></body></html>`;
-}
-function readBody(req, limit) {
-  return new Promise((resolve, reject) => {
-    let raw = '';
-    req.on('data', c => { raw += c; if (raw.length > limit) { reject(new Error('big')); req.destroy(); } });
-    req.on('end', () => resolve(raw));
-    req.on('error', reject);
-  });
-}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -160,38 +123,13 @@ async function proxyChat(req, res) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
-      // ===== 登录页路由 =====
-  if (url.pathname === '/login' && req.method === 'GET') {
-    if (isLoggedIn(req)) { res.writeHead(302, { Location: '/' }); return res.end(); }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(loginHtml(''));
-  }
-  if (url.pathname === '/login' && req.method === 'POST') {
-    const raw = await readBody(req, 10240);
-    const p = new URLSearchParams(raw).get('password') || '';
-    if (p === ACCESS_PASSWORD) {
-      const v = 'ok';
-      const token = v + '.' + sign(v);
-      res.writeHead(302, { Location: '/', 'Set-Cookie': `auth_token=${token}; Path=/; HttpOnly; Max-Age=86400; SameSite=Lax` });
-      return res.end();
-    }
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(loginHtml('口令错误，请重试'));
-  }
-
+const server = http.createServer((req, res) => {
   let url;
   try { url = new URL(req.url, 'http://localhost'); } catch (_) { return sendJson(res, 400, { error: { message: 'Bad Request' } }); }
 
   if (url.pathname === '/api/health' && req.method === 'GET') {
     return sendJson(res, 200, { ok: true, hasServerKey: !!SERVER_KEY, baseUrl: BASE });
   }
-    // 未登录跳转
-  if (!isLoggedIn(req)) {
-    res.writeHead(302, { Location: '/login' });
-    return res.end();
-  }
-
   if (url.pathname === '/api/chat') {
     if (req.method !== 'POST') return sendJson(res, 405, { error: { message: 'Method Not Allowed' } });
     return proxyChat(req, res);
@@ -213,4 +151,3 @@ server.listen(PORT, HOST, () => {
     : '  ➜ 未设置 DEEPSEEK_API_KEY：请在页面右上角「API 设置」里填写密钥，或按 Ctrl+C 后用 DEEPSEEK_API_KEY=sk-xxx node server.mjs 重新启动');
   console.log('');
 });
-
