@@ -602,6 +602,7 @@ const ANALYSIS_SYS = [
   '',
   '【一、分析要求】',
   '- 分析过程面向初中学生：分 3～6 步，每一步先说明「为什么这样想」，再给出必要的计算。代数式、方程、函数式用 LaTeX 写在 $...$ 内（如 $\\frac{1}{2}$、$t^2-8t+14=0$、$\\sqrt{2}$）。',
+  '- 【长度控制】summary 不超过 120 字；analysis 3～6 步，每步 content 不超过 130 字；critical 不超过 5 条；keyPoints 2～4 条；整个 JSON 控制在 4000 字以内，宁可精炼也不要写长，防止输出被截断。',
   '- 动点题必须讲清楚：动点的运动路径与速度、如何用参数 t 表示各段长度、t 的取值范围（含端点是否可取）、分段讨论的分界点。',
   '- 【符号语言】解答里的数学符号一律写成标准 LaTeX 并放在 $...$ 内：∠ 用 \\angle，度用 ^\\circ（如 $\\angle A=90^\\circ$），三角形用 \\triangle，垂直 \\perp，平行 \\parallel，全等 \\cong，相似 \\sim，根号 \\sqrt{3}，平方 ^2，分数 \\frac{2}{3}，≤ ≥ ≠ ≈ 用 \\le \\ge \\ne \\approx，π 用 \\pi，弧用 \\overset{\\frown}{AB}，∵ ∴ 用 \\because \\therefore，推出用 \\Rightarrow，坐标写 $Q\\left(\\frac{2}{3},\\frac{2}{3}\\right)$。不要出现 √、²、∠、△、⊥、∥ 这类直接字符，也不要漏写 $ 定界符。',
   '- 【GeoGebra 里不要用 LaTeX】根号写 sqrt(3)，分数写 (2)/(3)，角度直接写数字 90，乘号写 *，不要写 °、∠、√、\\frac。',
@@ -770,9 +771,17 @@ async function callModel(opt) {
 
 /* 把模型误写的单反斜杠（如 \sqrt）补成合法的 \\，避免 JSON.parse 失败 */
 function repairJson(s) {
-  let out = '', i = 0;
+  let out = '', i = 0, inStr = false;
   while (i < s.length) {
     const ch = s[i];
+    if (ch === '"' && s[i - 1] !== '\\') { inStr = !inStr; out += ch; i++; continue; }
+    if (inStr && ch < ' ') {
+      if (ch === '\n') out += '\\n';
+      else if (ch === '\r') out += '\\r';
+      else if (ch === '\t') out += '\\t';
+      else out += ' ';
+      i++; continue;
+    }
     if (ch !== '\\') { out += ch; i++; continue; }
     const nx = s[i + 1];
     if (nx === '"' || nx === '\\' || nx === '/') { out += '\\' + nx; i += 2; continue; }
@@ -1020,7 +1029,7 @@ async function runAnalysis(text, fromImage) {
         { role: 'system', content: ANALYSIS_SYS },
         { role: 'user', content: sysUser }
       ],
-      stream: true, json: true, maxTokens: 8000, signal: state.abort.signal,
+      stream: true, json: true, maxTokens: 14000, signal: state.abort.signal,
       onReasoning: (d) => {
         thinkBuf += d;
         const now = Date.now();
