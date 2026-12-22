@@ -183,6 +183,8 @@ main{position:relative;z-index:1}
 .answer-detail{margin:0;font-size:14px;color:var(--ink-2);line-height:1.72}
 .empty{margin:0;color:var(--muted);font-size:14px}
 .footnote{grid-column:1/-1;margin:6px 2px 0;font-size:12.5px;color:var(--muted)}
+.problem-rendered{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:15.5px;line-height:2;color:var(--ink);min-height:54px;word-break:break-word}
+.problem-rendered .katex{font-size:1.06em}
 .problem-preview{margin-top:10px;padding:11px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2);font-size:14.5px;line-height:1.95;color:var(--ink)}
 .problem-preview::before{content:"公式预览";display:block;font-size:11.5px;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
 .katex{font-size:1.04em}
@@ -388,8 +390,13 @@ main{position:relative;z-index:1}
         <span class="spacer"></span>
         <button id="reanalyzeBtn" class="btn sm" type="button">按修改后的题目重新分析</button>
       </div>
-      <textarea id="problemText" class="problem-text" rows="4" spellcheck="false" aria-label="题目文字"></textarea>
-      <div id="problemPreview" class="problem-preview" hidden aria-label="题目公式预览"></div>
+      <div id="problemRendered" class="problem-rendered" aria-label="题目（公式已排版）"></div>
+      <details id="editDetails" class="img-details">
+        <summary>查看 / 修改识别出的题目文字</summary>
+        <textarea id="problemText" class="problem-text" rows="4" spellcheck="false" aria-label="题目文字"></textarea>
+        <div id="problemPreview" class="problem-preview" hidden aria-label="题目公式预览"></div>
+        <button id="applyProblemBtn" class="btn sm" type="button" style="margin-top:10px">保存修改并重新排版</button>
+      </details>
       <p id="warnNote" class="warn-note" hidden></p>
       <details id="imgDetails" class="img-details" hidden>
         <summary>查看原题图片</summary>
@@ -585,7 +592,6 @@ const OCR_SYS = [
   '4. figureDesc 用一段话描述配图：有哪些点、线、多边形或圆，各点的大致位置关系（如「点 P 在边 AB 上」），图中标注的数值和字母。若没有配图，figureDesc 写空字符串。',
   '5. 如果图片模糊、被裁切、有遮挡或无法确认，把不确定之处写进 warnings；不要猜测缺失的条件。',
   '6. 只输出一个 JSON 对象，不要输出解释或代码块标记。JSON 字符串里的 LaTeX 反斜杠要写成两个，例如 "\\\\frac{1}{2}"。',
-  '7. 数学符号一律转成标准 LaTeX：∠A 写 $\\angle A$，90° 写 $90^\\circ$，△ABC 写 $\\triangle ABC$，⊥ 写 $\\perp$，∥ 写 $\\parallel$，≌ 写 $\\cong$，∽ 写 $\\sim$，√3 写 $\\sqrt{3}$，t² 写 $t^2$，2/3 写 $\\frac{2}{3}$，≤ ≥ ≠ ≈ 写 $\\le$ $\\ge$ $\\ne$ $\\approx$，π 写 $\\pi$，弧AB 写 $\\overset{\\frown}{AB}$，∵ ∴ 写 $\\because$ $\\therefore$，⇒ 写 $\\Rightarrow$。手写的 ∠、△、⊥、∥、°、√、上标、下标、分数线和选项 A. B. C. D. 都不要漏，也不要改成汉字。',
   '输出格式：{"problemText":"转写后的完整题目","figureDesc":"配图描述","warnings":"需要提醒用户核对的地方，没有则留空"}'
 ].join('\n');
 
@@ -1014,7 +1020,7 @@ async function runAnalysis(text, fromImage) {
         { role: 'system', content: ANALYSIS_SYS },
         { role: 'user', content: sysUser }
       ],
-      stream: true, json: true, maxTokens: 16000, signal: state.abort.signal,
+      stream: true, json: true, maxTokens: 8000, signal: state.abort.signal,
       onReasoning: (d) => {
         thinkBuf += d;
         const now = Date.now();
@@ -1025,22 +1031,7 @@ async function runAnalysis(text, fromImage) {
         }
       }
     });
-    let parsed = null;
-    try { parsed = extractJson(content); }
-    catch (e1) {
-      // 输出被截断或转义出错：自动让模型重出一遍完整 JSON（只重试一次）
-      thinkEl.hidden = false; thinkEl.textContent = 'AI 输出格式有点问题，正在自动重新生成…';
-      content = await callModel({
-        messages: [
-          { role: 'system', content: ANALYSIS_SYS },
-          { role: 'user', content: sysUser },
-          { role: 'assistant', content: String(content).slice(0, 24000) },
-          { role: 'user', content: '上面的输出不是合法的 JSON（可能是内容太长被截断，或字符串里的反斜杠没写成两个）。请重新输出一个完整、合法的 JSON 对象：只输出 JSON 本身，不要代码块、不要注释；字符串里每个反斜杠都写成两个；分析文字适当精炼，确保一次输出完整。' }
-        ],
-        stream: true, json: true, maxTokens: 16000, signal: state.abort.signal
-      });
-      parsed = extractJson(content);
-    }
+    const parsed = extractJson(content);
     pstep('think', 'done'); pstep('draw', 'active');
     const res = normalizeResult(parsed);
     state.result = res;
@@ -1271,6 +1262,8 @@ function renderProblem() {
   $('#problemText').value = state.problemText || '';
   autoGrow($('#problemText'));
   updateProblemPreview();
+  const pr = $('#problemRendered');
+  if (pr) renderMath(pr, state.problemText || '（还没有题目文字）');
   $('#ocrNote').textContent = state.source === 'sample' ? '示例题 · 可修改后重新分析' : (state.image ? 'AI 识别 · 可直接修改' : '手动输入');
   const warn = $('#warnNote');
   if (state.warnings) { warn.hidden = false; warn.textContent = '识别提醒：' + state.warnings; } else { warn.hidden = true; warn.textContent = ''; }
@@ -1686,6 +1679,12 @@ function bindEvents() {
     updateT(v);
   });
   $('#problemText').addEventListener('input', () => { autoGrow($('#problemText')); updateProblemPreview(); });
+  const applyBtn = $('#applyProblemBtn');
+  if (applyBtn) applyBtn.addEventListener('click', () => {
+    state.problemText = $('#problemText').value;
+    renderProblem();
+    toast('已更新题目排版');
+  });
   $('#repairBtn').addEventListener('click', () => repairFigure(false));
   $('#showFailedBtn').addEventListener('click', () => { $('#cmdDetails').open = true; $('#cmdDetails').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
   $('#copyCmdBtn').addEventListener('click', () => {
