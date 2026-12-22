@@ -44,13 +44,11 @@ const GATE_HTML = `<!doctype html>
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex,nofollow">
 <title>动点实验室 · 输入访问口令</title>
-<link rel="preconnect" href="https://cdn.jsdelivr.net">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1/style.css">
 <style>
-:root{--bg:#eaf1f8;--surface:#ffffff;--surface-2:#f4f8fc;--ink:#16212d;--ink-2:#38485a;--muted:#62758a;--line:#d8e3ee;--primary:#1d5c8a;--primary-2:#164a70;--primary-soft:#e2eef7;--bad:#b9382c;--bad-soft:#fbe9e6;--shadow:0 1px 2px rgba(28,40,54,.05),0 18px 44px -18px rgba(28,40,54,.28);--font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif}
+:root{--bg:#f4f0e6;--surface:#fffdf8;--surface-2:#faf6ec;--ink:#1c2836;--ink-2:#3b4a5b;--muted:#687686;--line:#e2d9c7;--primary:#1d5c8a;--primary-2:#164a70;--primary-soft:#e2eef7;--bad:#b9382c;--bad-soft:#fbe9e6;--shadow:0 1px 2px rgba(28,40,54,.05),0 18px 44px -18px rgba(28,40,54,.28);--font:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 500px at 88% -8%,#dcecfa 0%,rgba(220,236,250,0) 62%),radial-gradient(900px 460px at 0% 100%,#dff1e8 0%,rgba(223,241,232,0) 60%),var(--bg);-webkit-font-smoothing:antialiased}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;color:var(--ink);font:15px/1.68 var(--font);background:radial-gradient(1100px 460px at 88% -8%,#fdf6e6 0%,rgba(253,246,230,0) 62%),radial-gradient(900px 420px at 0% 100%,#e7f0f7 0%,rgba(231,240,247,0) 60%),var(--bg);-webkit-font-smoothing:antialiased}
 .card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:30px 28px 24px}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .brand h1{margin:0;font-size:19px;font-weight:800;letter-spacing:.06em}
@@ -72,11 +70,6 @@ button.primary:disabled{opacity:.6;cursor:default}
 .foot{margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted);line-height:1.7}
 .foot b{color:var(--ink-2);font-weight:600}
 @media (max-width:420px){.card{padding:24px 20px 20px}.brand .tag{display:none}}
-body{flex-direction:column}
-.quote-outer{position:fixed;left:clamp(24px,5vw,110px);bottom:clamp(28px,9vh,96px);max-width:min(360px,32vw);margin:0;font-family:"LXGW WenKai","LXGW WenKai Screen","STKaiti","KaiTi","Kaiti SC","楷体",cursive;font-size:clamp(17px,1.7vw,23px);line-height:1.95;color:#46586a;letter-spacing:.05em;transform:rotate(-2.5deg);opacity:.92;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.6)}
-.quote-outer::before{content:"“";display:block;font-size:46px;line-height:.55;color:#cf5f27;opacity:.6;margin-bottom:10px}
-@media (max-width:900px){.quote-outer{position:static;max-width:none;margin:20px 10px 0;text-align:center;transform:none;font-size:17px;line-height:1.9}}
-@media (max-width:900px){.quote-outer::before{display:none}}
 </style>
 </head>
 <body>
@@ -93,7 +86,7 @@ body{flex-direction:column}
     <span class="tag">拍照识题 · 动点演示</span>
   </div>
   <h2>请输入访问口令</h2>
-  <p class="lede">每一道动点题，都是把「看不懂」走成「不过如此」的一小步。</p>
+  <p class="lede">这个站点是邀请制的小工具，向分享链接的人要一下口令即可进入。</p>
   <form id="form" autocomplete="off" novalidate>
     <label for="code">访问口令</label>
     <div class="field">
@@ -105,9 +98,8 @@ body{flex-direction:column}
     <button class="primary" id="submit" type="submit">进入动点实验室</button>
   </form>
   <p class="msg" id="msg" role="alert" aria-live="polite"></p>
+  <p class="foot" style="text-align:center;letter-spacing:.02em">数学就像爬楼梯，<br>不是站在原地等“突然开窍”，<br>而是一阶一阶把基础踩稳。</p>
 </main>
-
-<p class="quote-outer">数学就像爬楼梯，<br>不是站在原地等“突然开窍”，<br>而是一阶一阶把基础踩稳。</p>
 <script>
 (function(){
   var form=document.getElementById('form'),input=document.getElementById('code'),btn=document.getElementById('submit'),msg=document.getElementById('msg'),toggle=document.getElementById('toggle'),busy=false;
